@@ -83,3 +83,40 @@ func TestCafeCount(t *testing.T) {
 		assert.Equal(t, v.want, len(cafes))
 	}
 }
+func TestCafeSearch(t *testing.T) {
+	handler := http.HandlerFunc(mainHandle)
+
+	city := "moscow"
+	requests := []struct {
+		search    string // передаваемое значение search
+		wantCount int    // ожидаемое количество кафе в ответе
+	}{
+		{"фасоль", 0},
+		{"кофе", 2},
+		{"вилка", 1},
+	}
+
+	for _, v := range requests {
+		url := "/cafe?city=" + city + "&search=" + v.search
+		response := httptest.NewRecorder()
+		req := httptest.NewRequest(http.MethodGet, url, nil)
+
+		handler.ServeHTTP(response, req)
+
+		require.Equal(t, http.StatusOK, response.Code)
+		body := strings.TrimSpace(response.Body.String())
+
+		var cafes []string
+		if body != "" {
+			cafes = strings.Split(body, ",")
+		}
+
+		assert.Equal(t, v.wantCount, len(cafes))
+
+		searchLower := strings.ToLower(v.search)
+		for _, cafe := range cafes {
+			cafeLower := strings.ToLower(cafe)
+			assert.True(t, strings.Contains(cafeLower, searchLower), "'%s' не содержит подстроку '%s'", cafe, v.search)
+		}
+	}
+}
